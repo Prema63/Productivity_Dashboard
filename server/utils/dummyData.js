@@ -1,4 +1,4 @@
-const dummy_data = [
+export const dummy_data = [
   {
     station_id: "S1",
     station_name: "Station 1",
