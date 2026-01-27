@@ -1,28 +1,52 @@
-import { insertEvent,insertWorker, insertStation } from "../database/models.js";
-import { dummy_data } from "../utils/dummyData.js";
+import { db } from "../database/db.js";
+import { io } from "../app.js";
+import { data as dummyEvents } from "../utils/genrateDummyData.js";
 
-export const simulateEvents = async (req, res) => {
-  try {
-    for (const station of dummy_data) {
-      await insertStation(station.station_id, station.station_name);
+async function insertAndEmit(event) {
+  const sql = `
+    INSERT INTO events (timestamp, worker_id, station_id, event_type, confidence, count)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `;
 
-      for (const worker of station.workers) {
+  await db.query(sql, [
+    event.timestamp,
+    event.worker_id,
+    event.station_id,
+    event.event_type,
+    event.confidence,
+    event.count,
+  ]);
 
-        await insertWorker(worker.worker_id, worker.worker_name);
+  io.emit("event:new", event);
+}
 
-        await insertEvent({
-          timestamp: new Date(),
-          worker_id: worker.worker_id,
-          station_id: station.station_id,
-          event_type: worker.event_type,
-          confidence: worker.confidence,
-          count: worker.count
-        });
-      }
+export const streamDummyEvents = async () => {
+  console.log(" Starting dummy event stream...");
+  let index = 0;
+
+  const interval = setInterval(async () => {
+    if (index >= dummyEvents.length) {
+      clearInterval(interval);
+      console.log("Dummy streaming completed.");
+      return;
     }
 
-    res.status(200).json({ message: "Events inserted successfully" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+    const event = dummyEvents[index];
+
+    try {
+      console.log("inserting dummy event")
+      console.log(event)
+      await insertAndEmit(event);
+      console.log(" Emit:", event.worker_id, event.event_type, event.timestamp);
+    } catch (err) {
+      console.error(" Error streaming event:", err.message);
+
+      setTimeout(() => {
+        console.log("10 seconds completed!");
+      }, 10000);
+
+    }
+
+    index++;
+  }, 2000); 
 };

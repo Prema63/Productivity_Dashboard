@@ -1,32 +1,55 @@
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
-import { createTables } from "./database/models.js";
-import eventRouter from "./router/eventRoutes.js";
+import http from "http"
+import { Server, Socket } from "socket.io";
+import { createTables,createDataBase } from "./database/models.js";
+// import eventRouter from "./router/eventRoutes.js";
 import matricsRouter from "./router/matricsRoutes.js";
+import { streamDummyEvents } from "./controller/eventController.js";
+
 
 dotenv.config();
 const app = express();
 
 app.use(
     cors({
-        origin: true,
+        origin: "http://localhost:5173",
         credentials: true,
-        methods: [ "GET", "POST", "PUT", "PATCH", "DELETE" ],
-        allowedHeaders: [ "Content-Type", "Authorization", "credentials" ]
     })
 );
 
-app.use(express.json());
+createDataBase(process.env.DB_NAME);
 await createTables();
+const server = http.createServer(app);
 
-app.use("/api/event", eventRouter);
+
+export const io = new Server(server, {
+    cors: {
+        origin: "http://localhost:5173",
+        credentials: true,
+    },
+});
+
+io.on("connection", (socket) => {
+    console.log("Client side is connected:", socket.id);
+
+    socket.on("disconnect", () => {
+        console.log("Client side is disconnected:", socket.id);
+    })
+});
+
+
+
+app.use(express.json());
+// app.use("/api/event", eventRouter);
 app.use("/api/matrics", matricsRouter);
+streamDummyEvents();
 
 app.get("/", (req, res) => {
     res.send(`Server is running on port: ${process.env.PORT}`);
 })
 
-app.listen(process.env.PORT, () => {
+server.listen(process.env.PORT, () => {
     console.log(`Server is running on port: ${process.env.PORT}`);
 })

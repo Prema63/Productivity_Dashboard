@@ -1,8 +1,8 @@
-import express from "express";
-import { simulateEvents } from "../controller/eventController.js";
+// import express from "express";
+// import { simulateEvents } from "../controller/eventController.js";
 
-const router = express.Router();
+// const router = express.Router();
 
-router.post("/", simulateEvents);
+// router.post("/", simulateEvents);
 
-export default router;
+// export default router;
